@@ -62,4 +62,51 @@ function reset() {
   $('save').textContent = 'Add expense';
 }
 function render() {
-  const shown = items.filter(x => x.da
+  const shown = items.filter(x => x.date.startsWith(month.value)).sort((a, b) => b.date.localeCompare(a.date));
+  $('total').textContent = sum(shown).toFixed(2);
+  $('list').replaceChildren(...shown.map(x => {
+    const li = el('li', ''), name = el('span', x.title);
+    name.append(el('small', `${x.category}, ${x.date}`));
+    li.append(name, el('b', x.amount.toFixed(2)),
+      el('button', 'Edit', { onclick: () => {
+        editing = x.id;
+        for (const k of ['title', 'amount', 'category', 'date']) form[k].value = x[k];
+        $('save').textContent = 'Save changes';
+        form.title.focus();
+      } }),
+      el('button', 'Delete', { onclick: () => {
+        if (!confirm(`Delete "${x.title}"?`)) return;
+        items = items.filter(y => y.id !== x.id);
+        store(); reset(); render();
+      } }));
+    return li;
+  }));
+  if (!window.Chart) return;
+  const cats = [...new Set(shown.map(x => x.category))];
+  const months = [...new Set(items.map(x => x.date.slice(0, 7)))].sort().slice(-6);
+  charts.forEach(c => c.destroy());
+  charts = [
+    new Chart($('pie'), { type: 'pie', data: { labels: cats, datasets: [{
+      data: cats.map(c => sum(shown.filter(x => x.category === c))),
+      backgroundColor: ['#0f766e','#e09f3e','#335c67','#9e2a2b','#7b6d8d','#5b8c5a','#8d99ae'] }] } }),
+    new Chart($('bar'), { type: 'bar', data: { labels: months, datasets: [{ label: 'Monthly spending',
+      data: months.map(m => sum(items.filter(x => x.date.startsWith(m)))), backgroundColor: '#0f766e' }] } })
+  ];
+}
+form.onsubmit = e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  const entry = { ...data, amount: Number(data.amount), id: editing || Date.now() + '' };
+  items = [...items.filter(x => x.id !== entry.id), entry];
+  store();
+  month.value = entry.date.slice(0, 7);
+  reset();
+  render();
+};
+month.onchange = render;
+month.value = today.slice(0, 7);
+reset();
+render();
+</script>
+</body>
+</html>
