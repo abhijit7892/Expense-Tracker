@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense tracker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f1;color:#14332e;font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px}
+#total{font-size:3rem;font-weight:700;margin:8px 0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:24px 0}
+input,select,button{font:inherit;color:inherit;padding:10px;border:1px solid #c9d8d4;border-radius:6px;background:#fff;min-width:0}
+.wide{grid-column:1/-1}
+#save{background:#0f766e;color:#fff;border:0}
+ul{list-style:none;padding:0}
+li{display:flex;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid #c9d8d4}
+li span{flex:1;overflow-wrap:anywhere}
+small{display:block;opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>Expense tracker</h1>
+  <input type="month" id="month" aria-label="Month">
+  <p id="total">0.00</p>
+  <canvas id="pie"></canvas>
+  <canvas id="bar"></canvas>
+  <form id="form">
+    <input class="wide" name="title" placeholder="What did you buy?" maxlength="80" required>
+    <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+    <select name="category">
+      <option>Food</option><option>Transport</option><option>Housing</option><option>Bills</option>
+      <option>Shopping</option><option>Health</option><option>Other</option>
+    </select>
+    <input class="wide" name="date" type="date" required>
+    <button class="wide" id="save">Add expense</button>
+  </form>
+  <p id="message" role="status"></p>
+  <ul id="list"></ul>
+  <small>Expenses are saved only in this browser.</small>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const form = $('form'), month = $('month');
+const now = new Date();
+const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+let items = [], editing = null, charts = [];
+try { items = JSON.parse(localStorage.getItem('expenses')) || []; } catch {}
+
+const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
+const sum = list => list.reduce((t, x) => t + x.amount, 0);
+function store() {
+  try { localStorage.setItem('expenses', JSON.stringify(items)); $('message').textContent = ''; }
+  catch { $('message').textContent = 'This browser could not save your data.'; }
+}
+function reset() {
+  editing = null;
+  form.reset();
+  form.date.value = today;
+  $('save').textContent = 'Add expense';
+}
+function render() {
+  const shown = items.filter(x => x.da
