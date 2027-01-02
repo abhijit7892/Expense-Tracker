@@ -63,11 +63,11 @@ function reset() {
 }
 function render() {
   const shown = items.filter(x => x.date.startsWith(month.value)).sort((a, b) => b.date.localeCompare(a.date));
-  $('total').textContent = sum(shown).toFixed(2);
+  $('total').textContent = '₹' + sum(shown).toFixed(2);
   $('list').replaceChildren(...shown.map(x => {
     const li = el('li', ''), name = el('span', x.title);
     name.append(el('small', `${x.category}, ${x.date}`));
-    li.append(name, el('b', x.amount.toFixed(2)),
+    li.append(name, el('b','₹' + x.amount.toFixed(2)),
       el('button', 'Edit', { onclick: () => {
         editing = x.id;
         for (const k of ['title', 'amount', 'category', 'date']) form[k].value = x[k];
